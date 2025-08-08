@@ -28,7 +28,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         gameData,
         qualityScore: gameData.qualityScore || 7,
         isPublic: true,
-        userId: req.session?.userId || undefined,
+        userId: undefined,
       });
 
       res.json(game);

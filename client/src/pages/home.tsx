@@ -22,7 +22,7 @@ export default function HomePage() {
         body: data,
       });
     },
-    onSuccess: (game) => {
+    onSuccess: (game: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/games"] });
       navigate(`/studio/${game.id}`);
       toast({
