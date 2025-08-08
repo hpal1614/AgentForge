@@ -51,8 +51,10 @@ export const insertGameSchema = createInsertSchema(games).pick({
   gameData: true,
   qualityScore: true,
   isPublic: true,
-}).extend({
-  gameIdea: z.string().min(1).max(500),
+});
+
+export const gameCreationRequestSchema = z.object({
+  gameIdea: z.string().min(10, "Please provide a more detailed game description").max(500, "Game idea too long"),
 });
 
 export const insertConversationSchema = createInsertSchema(agentConversations).pick({
@@ -64,6 +66,7 @@ export const insertConversationSchema = createInsertSchema(agentConversations).p
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertGame = z.infer<typeof insertGameSchema>;
+export type GameCreationRequest = z.infer<typeof gameCreationRequestSchema>;
 export type Game = typeof games.$inferSelect;
 export type InsertConversation = z.infer<typeof insertConversationSchema>;
 export type AgentConversation = typeof agentConversations.$inferSelect;

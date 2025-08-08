@@ -4,7 +4,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { generateAgentResponse, generateGameData, AGENT_PERSONALITIES } from "./lib/groq-client";
 import { GAME_TEMPLATES, generateGameCode } from "./lib/game-templates";
-import { insertGameSchema } from "@shared/schema";
+import { insertGameSchema, gameCreationRequestSchema } from "@shared/schema";
 import { z } from "zod";
 
 interface WebSocketClient extends WebSocket {
@@ -16,15 +16,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Game creation endpoint
   app.post("/api/games", async (req, res) => {
     try {
-      const validatedData = insertGameSchema.parse(req.body);
+      const { gameIdea } = gameCreationRequestSchema.parse(req.body);
       
       // Generate game data using AI
-      const gameData = await generateGameData(validatedData.gameIdea);
+      const gameData = await generateGameData(gameIdea);
       
       // Create game record
       const game = await storage.createGame({
-        title: gameData.title || `Game from: ${validatedData.gameIdea.substring(0, 30)}...`,
-        description: validatedData.gameIdea,
+        title: gameData.title || `Game from: ${gameIdea.substring(0, 30)}...`,
+        description: gameIdea,
         gameData,
         qualityScore: gameData.qualityScore || 7,
         isPublic: true,
@@ -34,7 +34,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(game);
     } catch (error) {
       console.error("Error creating game:", error);
-      res.status(400).json({ message: "Failed to create game" });
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ 
+          message: "Invalid input", 
+          errors: error.errors.map(e => e.message) 
+        });
+      } else {
+        res.status(500).json({ message: "Failed to create game" });
+      }
     }
   });
 

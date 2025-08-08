@@ -102,13 +102,23 @@ As ${agent.name}, respond to this game development discussion. Stay true to your
 }
 
 export async function generateGameData(gameIdea: string): Promise<any> {
-  const systemPrompt = `You are a professional game developer. Generate a complete game specification in JSON format for a mobile game based on the idea. Include:
-- game mechanics
-- visual style
-- difficulty progression
-- target audience
-- estimated quality score (1-10)
-Keep it realistic and implementable.`;
+  const systemPrompt = `You are Maya Chen, the Creative Director of an AI game studio. Generate a realistic mobile game specification in JSON format. 
+
+Return ONLY valid JSON with this exact structure:
+{
+  "title": "Game Name",
+  "description": "Brief game description",
+  "mechanics": ["mechanic1", "mechanic2"],
+  "visualStyle": "art style description",
+  "difficulty": "difficulty level",
+  "targetAudience": "target players",
+  "qualityScore": 8,
+  "gameType": "puzzle|runner|timing|physics",
+  "features": ["feature1", "feature2"],
+  "monetization": "ads|iap|premium"
+}
+
+Focus on Voodoo-style mobile games that are simple, addictive, and marketable.`;
 
   try {
     const response = await groq.chat.completions.create({
@@ -118,31 +128,54 @@ Keep it realistic and implementable.`;
       ],
       model: "llama-3.3-70b-versatile",
       temperature: 0.7,
-      max_tokens: 500,
+      max_tokens: 800,
     });
 
     const content = response.choices[0]?.message?.content || "{}";
+    
+    // Clean the response to ensure it's valid JSON
+    const cleanContent = content.replace(/```json\n?|\n?```/g, '').trim();
+    
     try {
-      return JSON.parse(content);
-    } catch {
+      const parsed = JSON.parse(cleanContent);
       return {
-        title: "Generated Game",
-        mechanics: ["tap to play"],
-        visualStyle: "modern minimalist",
-        difficulty: "progressive",
-        targetAudience: "casual mobile players",
-        qualityScore: 7
+        title: parsed.title || `Game: ${gameIdea.substring(0, 30)}`,
+        description: parsed.description || gameIdea,
+        mechanics: parsed.mechanics || ["tap to play"],
+        visualStyle: parsed.visualStyle || "modern minimalist",
+        difficulty: parsed.difficulty || "progressive",
+        targetAudience: parsed.targetAudience || "casual mobile players",
+        qualityScore: parsed.qualityScore || 7,
+        gameType: parsed.gameType || "casual",
+        features: parsed.features || ["simple controls", "endless gameplay"],
+        monetization: parsed.monetization || "ads"
       };
+    } catch (parseError) {
+      console.warn("JSON parse error, using fallback:", parseError);
+      return createFallbackGameData(gameIdea);
     }
   } catch (error) {
     console.error("Error generating game data:", error);
-    return {
-      title: "Generated Game",
-      mechanics: ["tap to play"],
-      visualStyle: "modern minimalist",
-      difficulty: "progressive",
-      targetAudience: "casual mobile players",
-      qualityScore: 7
-    };
+    return createFallbackGameData(gameIdea);
   }
+}
+
+function createFallbackGameData(gameIdea: string) {
+  const gameType = gameIdea.toLowerCase().includes('puzzle') ? 'puzzle' :
+                   gameIdea.toLowerCase().includes('run') ? 'runner' :
+                   gameIdea.toLowerCase().includes('stack') ? 'timing' :
+                   gameIdea.toLowerCase().includes('physics') ? 'physics' : 'casual';
+  
+  return {
+    title: `${gameType.charAt(0).toUpperCase() + gameType.slice(1)} Game`,
+    description: gameIdea,
+    mechanics: ["tap to interact", "progressive difficulty", "score system"],
+    visualStyle: "colorful minimalist",
+    difficulty: "easy to hard progression",
+    targetAudience: "casual mobile gamers aged 18-35",
+    qualityScore: 7,
+    gameType,
+    features: ["simple one-tap controls", "endless replayability", "satisfying feedback"],
+    monetization: "rewarded ads"
+  };
 }
