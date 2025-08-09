@@ -62,12 +62,13 @@ export default function Studio() {
 
   // WebSocket event handlers
   useEffect(() => {
+    console.log('Studio: Setting up WebSocket listeners for gameId:', gameId);
     if (!gameId || initRef.current) return;
     initRef.current = true;
 
     // Connection status handlers
     socketClient.on('connected', (data) => {
-      console.log('WebSocket connected, data:', data);
+      console.log('Studio: Received connected event with data:', data);
       setConnectionStatus('connected');
       socketClient.joinGame(gameId);
       
@@ -178,6 +179,7 @@ export default function Studio() {
 
   // Manual start button for testing
   const startAgentDiscussion = () => {
+    console.log('startAgentDiscussion called - Game:', game?.title, 'Status:', connectionStatus);
     if (game && connectionStatus === 'connected') {
       console.log('Manually starting agent discussion for game:', game.title);
       socketClient.startAgentDiscussion(game.description);
@@ -187,9 +189,10 @@ export default function Studio() {
         description: "Agents are analyzing your game idea...",
       });
     } else {
+      console.log('Cannot start discussion - connectionStatus:', connectionStatus, 'game:', !!game);
       toast({
         title: "Connection Issue",
-        description: "Please wait for the connection to establish.",
+        description: `Status: ${connectionStatus}. Please wait for connection to establish.`,
         variant: "destructive",
       });
     }

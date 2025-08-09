@@ -13,6 +13,7 @@ export class SocketClient {
   private reconnectDelay = 1000;
   
   constructor() {
+    console.log('SocketClient: Initializing WebSocket connection');
     this.connect();
   }
 
@@ -32,6 +33,7 @@ export class SocketClient {
       this.socket.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
+          console.log('WebSocket message received:', data);
           this.emit(data.type, data);
         } catch (error) {
           console.error('Error parsing WebSocket message:', error);
@@ -98,9 +100,13 @@ export class SocketClient {
   }
 
   private emit(eventType: string, data: any) {
+    console.log(`SocketClient: Emitting event '${eventType}' with data:`, data);
     const eventListeners = this.listeners.get(eventType);
     if (eventListeners) {
+      console.log(`SocketClient: Found ${eventListeners.length} listeners for '${eventType}'`);
       eventListeners.forEach(callback => callback(data));
+    } else {
+      console.log(`SocketClient: No listeners found for event '${eventType}'`);
     }
   }
 
