@@ -26,7 +26,7 @@ export class SocketClient {
       this.socket.onopen = () => {
         console.log('Connected to WebSocket');
         this.reconnectAttempts = 0;
-        this.emit('connected', {});
+        // Don't emit connected here - wait for server confirmation
       };
 
       this.socket.onmessage = (event) => {

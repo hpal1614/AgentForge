@@ -66,16 +66,10 @@ export default function Studio() {
     initRef.current = true;
 
     // Connection status handlers
-    socketClient.on('connected', () => {
+    socketClient.on('connected', (data) => {
+      console.log('WebSocket connected, data:', data);
       setConnectionStatus('connected');
       socketClient.joinGame(gameId);
-      
-      // Auto-start agent discussion after connection
-      setTimeout(() => {
-        if (game?.description) {
-          startAgentDiscussion();
-        }
-      }, 1000);
       
       toast({
         title: "AI Studio Connected",

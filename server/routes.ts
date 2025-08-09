@@ -140,8 +140,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             break;
 
           case 'start_agent_discussion':
+            console.log(`Starting agent discussion for game: ${ws.gameId}, idea: ${data.gameIdea}`);
             if (ws.gameId) {
               await startAgentDiscussion(ws.gameId, data.gameIdea, wss);
+            } else {
+              console.error('No gameId found for start_agent_discussion');
             }
             break;
 
@@ -163,13 +166,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Client disconnected from WebSocket');
     });
 
-    // Send initial connection confirmation
-    if (ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({ 
-        type: 'connected', 
-        message: 'Connected to AI Game Studio' 
-      }));
-    }
+    // Send immediate connection confirmation
+    ws.send(JSON.stringify({ 
+      type: 'connected', 
+      status: 'connected',
+      message: 'Connected to AI Game Studio' 
+    }));
+    
+    console.log('Sent connection confirmation to client');
   });
 
   // Function to orchestrate agent discussion
@@ -203,15 +207,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
 
         // Add delay for realism
-        await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
+        await new Promise(resolve => setTimeout(resolve, 2000 + Math.random() * 3000));
 
         try {
+          console.log(`Generating response for ${agentName} in round ${round}`);
           const response = await generateAgentResponse(
             agentName,
             gameIdea,
             conversationHistory,
             round === 0 ? 'initial' : 'development'
           );
+          console.log(`Generated response for ${agentName}: ${response.substring(0, 50)}...`);
 
           const message = {
             id: `${Date.now()}-${agentName}`,
