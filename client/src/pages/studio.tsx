@@ -69,9 +69,17 @@ export default function Studio() {
     socketClient.on('connected', () => {
       setConnectionStatus('connected');
       socketClient.joinGame(gameId);
+      
+      // Auto-start agent discussion after connection
+      setTimeout(() => {
+        if (game?.description) {
+          startAgentDiscussion();
+        }
+      }, 1000);
+      
       toast({
-        title: "Connected to AI Studio",
-        description: "Ready to watch agents collaborate!",
+        title: "AI Studio Connected",
+        description: "Agents are ready to collaborate!",
       });
     });
 
@@ -162,15 +170,36 @@ export default function Studio() {
     };
   }, [gameId, toast]);
 
-  // Auto-start discussion when game loads
+  // Auto-start discussion when game loads and connected
   useEffect(() => {
     if (game && connectionStatus === 'connected' && messages.length === 0 && !isDiscussionActive) {
+      console.log('Auto-starting agent discussion for game:', game.title);
       const timer = setTimeout(() => {
         socketClient.startAgentDiscussion(game.description);
-      }, 1000);
+        setIsDiscussionActive(true);
+      }, 2000);
       return () => clearTimeout(timer);
     }
   }, [game, connectionStatus, messages.length, isDiscussionActive]);
+
+  // Manual start button for testing
+  const startAgentDiscussion = () => {
+    if (game && connectionStatus === 'connected') {
+      console.log('Manually starting agent discussion for game:', game.title);
+      socketClient.startAgentDiscussion(game.description);
+      setIsDiscussionActive(true);
+      toast({
+        title: "Starting AI Discussion",
+        description: "Agents are analyzing your game idea...",
+      });
+    } else {
+      toast({
+        title: "Connection Issue",
+        description: "Please wait for the connection to establish.",
+        variant: "destructive",
+      });
+    }
+  };
 
   const updateProgressFromMessage = (message: AgentMessage) => {
     const progressIncrement = Math.floor(Math.random() * 10) + 5; // 5-15% increase
@@ -362,6 +391,19 @@ export default function Studio() {
               </div>
               <Separator />
               <div className="flex-1">
+                {/* Start Discussion Button */}
+                {messages.length === 0 && !isDiscussionActive && (
+                  <div className="p-4 text-center">
+                    <Button 
+                      onClick={startAgentDiscussion}
+                      disabled={connectionStatus !== 'connected'}
+                      className="bg-agent-maya hover:bg-agent-maya/80 text-white"
+                    >
+                      <Play className="w-4 h-4 mr-2" />
+                      Start AI Discussion
+                    </Button>
+                  </div>
+                )}
                 <AgentChat
                   messages={messages}
                   typingAgents={typingAgents}
@@ -480,6 +522,24 @@ export default function Studio() {
                 </div>
                 <Separator />
                 <div className="flex-1 min-h-0">
+                  {/* Start Discussion Button for Desktop */}
+                  {messages.length === 0 && !isDiscussionActive && (
+                    <div className="p-4 text-center">
+                      <Button 
+                        onClick={startAgentDiscussion}
+                        disabled={connectionStatus !== 'connected'}
+                        className="bg-agent-maya hover:bg-agent-maya/80 text-white"
+                      >
+                        <Play className="w-4 h-4 mr-2" />
+                        Start AI Discussion
+                      </Button>
+                      <p className="text-sm text-slate-400 mt-2">
+                        {connectionStatus === 'connected' 
+                          ? 'Click to begin agent collaboration' 
+                          : 'Connecting to AI agents...'}
+                      </p>
+                    </div>
+                  )}
                   <AgentChat
                     messages={messages}
                     typingAgents={typingAgents}
