@@ -60,20 +60,28 @@ export default function Studio() {
     { name: 'Polish & Optimization', progress: 0, agent: 'Casey Williams', status: 'pending' },
   ]);
 
-  // WebSocket event handlers
+  // WebSocket event handlers - Set up immediately when component mounts
   useEffect(() => {
     console.log('Studio: Setting up WebSocket listeners for gameId:', gameId);
-    if (!gameId || initRef.current) return;
-    initRef.current = true;
+    if (!gameId) return;
+
+    // Clear any existing listeners first
+    socketClient.off('connected');
+    socketClient.off('disconnected');
+    socketClient.off('error');
+    socketClient.off('connection_failed');
+    socketClient.off('discussion_started');
+    socketClient.off('agent_message');
+    socketClient.off('agent_typing');
+    socketClient.off('discussion_complete');
 
     // Connection status handlers
     socketClient.on('connected', (data) => {
       console.log('Studio: Received connected event with data:', data);
       setConnectionStatus('connected');
-      socketClient.joinGame(gameId);
       
       toast({
-        title: "AI Studio Connected",
+        title: "AI Studio Connected", 
         description: "Agents are ready to collaborate!",
       });
     });
@@ -152,6 +160,9 @@ export default function Studio() {
         description: "Your game is ready to play and download.",
       });
     });
+
+    // Join the game immediately if already connected
+    socketClient.joinGame(gameId);
 
     return () => {
       socketClient.off('connected');

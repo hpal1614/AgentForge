@@ -72,6 +72,7 @@ export class SocketClient {
 
   public send(message: SocketMessage) {
     if (this.socket && this.socket.readyState === WebSocket.OPEN) {
+      console.log('SocketClient: Sending message:', message);
       this.socket.send(JSON.stringify(message));
     } else {
       console.warn('WebSocket is not connected. Message not sent:', message);
@@ -94,6 +95,7 @@ export class SocketClient {
           eventListeners.splice(index, 1);
         }
       } else {
+        console.log(`SocketClient: Clearing all listeners for '${eventType}'`);
         this.listeners.set(eventType, []);
       }
     }
@@ -111,6 +113,7 @@ export class SocketClient {
   }
 
   public joinGame(gameId: string, userId?: string) {
+    console.log('SocketClient: Joining game:', gameId);
     this.send({
       type: 'join_game',
       gameId,
